@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIGB FloorStudio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: alat kerja gudang harian — tenang, tepat, tanpa hiasan; setiap angka bisa ditelusuri.
+   IDEA: papan rak gudang + kartu stok fisik: alamat rak, cone, label, buku catat keluar-masuk.
+   PICTURE: peta rak 16 rak × kiri/kanan × 10 level yang terisi warna sesuai kg; antrean tindakan di dasbor.
+   COLOUR and TYPE: biru nila (pewarna benang) dominan, putih sebagai dasar, merah madder sebagai aksen peringatan; IBM Plex Sans + Plex Mono untuk kode.
+   LAYOUT: bilah atas nila, navigasi kiri (menjadi baris gulir di layar sempit), konten 1240px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbfd,#0f1226);--panel:light-dark(#ffffff,#171b36);--ink:light-dark(#141833,#e9ebf7);--mute:light-dark(#5b6080,#a3a8c8);
+--line:light-dark(#e2e4ef,#2a2f55);--indigo:#23306b;--indigo2:light-dark(#3949a3,#8e9cf0);--soft:light-dark(#eef0fb,#1f2547);
+--red:light-dark(#c8412b,#ff7a62);--redsoft:light-dark(#fbe9e5,#3a1f22);--ok:light-dark(#1d6b4f,#6fd3a8);--oksoft:light-dark(#e5f3ec,#173328);--amber:light-dark(#8a5a00,#f2c46b);--ambersoft:light-dark(#fbf1dc,#33290f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.mono,code{font-family:"IBM Plex Mono",ui-monospace,monospace}
+button,input,select,textarea{font:inherit;color:inherit}
+header.top{background:var(--indigo);color:#fff;display:flex;align-items:center;gap:16px;padding:10px max(2vw,14px);position:sticky;top:0;z-index:20;flex-wrap:wrap}
+.brand{font-weight:700;font-size:17px;letter-spacing:.01em}.brand small{display:block;font-weight:400;font-size:12px;opacity:.8}
+.top .sp{flex:1}.who{font-size:13px;opacity:.95;text-align:right}.sync{font-size:12px;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#f2c46b;display:inline-block}.dot.on{background:#6fd3a8}
+.btn{min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--indigo2)}.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--indigo2);outline-offset:1px}
+.btn.pri{background:var(--indigo);color:#fff;border-color:var(--indigo)}.btn.red{background:var(--red);border-color:var(--red);color:#fff}.btn.sm{min-height:32px;padding:4px 10px;font-size:13px}
+.btn.ghost{background:transparent}.top .btn{background:transparent;color:#fff;border-color:#ffffff55}
+.wrap{display:grid;grid-template-columns:220px minmax(0,1fr);max-width:1400px;margin:0 auto}
+nav.side{padding:16px 10px;border-right:1px solid var(--line);position:sticky;top:60px;align-self:start;height:calc(100vh - 60px);overflow:auto}
+nav.side a{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:500;margin-bottom:2px}
+nav.side a:hover{background:var(--soft)}nav.side a.on{background:var(--indigo);color:#fff}nav.side .n{font-size:12px;opacity:.8}
+main{padding:20px max(2.4vw,14px) 60px;max-width:1240px;width:100%}
+h1{font-size:clamp(24px,3vw,32px);line-height:1.12;margin:0 0 6px;text-wrap:balance}h2{font-size:19px;margin:0 0 10px}h3{font-size:15px;margin:0 0 8px}
+.lead{color:var(--mute);margin:0 0 18px;max-width:75ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.kpi .l{font-size:13px;color:var(--mute)}.kpi .v{font-size:clamp(22px,2.6vw,28px);font-weight:700;font-variant-numeric:tabular-nums}.kpi .s{font-size:12.5px;color:var(--mute)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.mt{margin-top:14px}.mb{margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12.5px;color:var(--mute);font-weight:600;background:var(--soft);position:sticky;top:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+.scroll{overflow-x:auto}.tbl{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--soft);color:var(--indigo2);white-space:nowrap}
+.pill.red{background:var(--redsoft);color:var(--red)}.pill.ok{background:var(--oksoft);color:var(--ok)}.pill.amb{background:var(--ambersoft);color:var(--amber)}
+label.f{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+input.i,select.i,textarea.i{width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:16px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{min-height:38px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.seg button.on{background:var(--indigo);color:#fff;border-color:var(--indigo)}
+.note{font-size:13px;color:var(--mute)}.warn{background:var(--redsoft);color:var(--red);border-radius:8px;padding:8px 12px;font-size:14px}
+.okbox{background:var(--oksoft);color:var(--ok);border-radius:8px;padding:8px 12px;font-size:14px}.ambbox{background:var(--ambersoft);color:var(--amber);border-radius:8px;padding:8px 12px;font-size:14px}
+.bar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;background:var(--indigo2)}
+.segbar{display:flex;height:26px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}.segbar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:8px}.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+/* peta rak */
+.racks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.rack{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+.rack h4{margin:0 0 6px;font-size:13px;display:flex;justify-content:space-between}.rack h4 span{color:var(--mute);font-weight:500}
+.cells{display:grid;grid-template-columns:22px 1fr 1fr;gap:3px;font-size:11px}
+.cell{height:24px;border-radius:4px;border:1px solid var(--line);cursor:pointer;position:relative;padding:0 4px;display:flex;align-items:center;justify-content:flex-end;font-variant-numeric:tabular-nums}
+.cell.sel{outline:2px solid var(--red);outline-offset:1px}.cell.flag::after{content:"";position:absolute;left:4px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--red)}
+.lv{color:var(--mute);display:flex;align-items:center}
+.drawer{position:fixed;inset:0;background:#0008;z-index:50;display:flex;justify-content:flex-end}
+.drawer .in{background:var(--bg);width:min(620px,100%);height:100%;overflow:auto;padding:20px;box-shadow:-10px 0 30px #0004}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:60;font-size:14px;max-width:90vw}
+.login{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(160deg,var(--indigo),#11183f)}
+.login .card{width:min(520px,100%)}.roles{display:grid;gap:8px}.roles label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.roles input{margin-top:4px;width:18px;height:18px}.roles small{display:block;color:var(--mute)}
+details.card summary{cursor:pointer;font-weight:600}
+.tree button{margin:4px 6px 0 0}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}nav.side{position:static;height:auto;display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px}nav.side a{flex:none;white-space:nowrap}nav.side .n{display:none}.g5{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:1fr}}
+@media(max-width:600px){.g2{grid-template-columns:1fr}table{font-size:13px}.who{display:none}}
+@media(prefers-reduced-motion:no-preference){.cell,.btn{transition:background .15s,border-color .15s}}
+</style>
+</head>
+<body>
+<div id="app"><div class="login"><div class="card"><h1>Memuat data gudang…</h1><p class="lead" id="prog">Mengambil master stok dan riwayat.</p></div></div></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=new Intl.NumberFormat('id-ID',{maximumFractionDigits:2});const kg=v=>nf.format(Math.round((v||0)*100)/100);
+const today=()=>new Date().toISOString().slice(0,10);
+const ROLES={admin:['Admin / Kepala Gudang','Kelola master, akun, parameter; setujui opname'],gudang:['Petugas Gudang','Catat masuk, keluar, retur sisa, mutasi; input opname'],
+ finance:['Finance / Pembelian','Antrean restock & usulan pembelian'],proyek:['Admin Proyek','Cek ketersediaan benang per SPK'],owner:['Owner / Manajemen','Dasbor, laporan, dead stock']};
+const ALL=Object.keys(ROLES);
+const NAV=[['dasbor','Dasbor',ALL],['peta','Peta rak',ALL],['stok','Stok & kartu stok',ALL],['trx','Transaksi harian',['admin','gudang']],
+ ['opname','Opname & verifikasi',['admin','gudang']],['rekom','Rekomendasi & tugas',['admin','gudang','finance','owner']],['spk','Cek kebutuhan SPK',['admin','proyek','finance','gudang']],
+ ['seg','Segmentasi & EDA',['admin','owner','finance']],['kms','Basis pengetahuan',ALL],['akses','Pengguna & kode',['admin']]];
+const SEGC={A1:'#7c8ce0',A2:'#23306b',A3:'#4a5bc4',D1:'#c9a227',D2:'#c8412b',B:'#9aa0b8',H:'#5b6080',V:'#e07a5f'};
+const PAR0={ambWool:3,ambLain:2,waste:0.5,restock:5,buffer:10,cari:15,lead:'2–3 minggu'};
+const S={role:null,nama:'',view:'dasbor',D:null,trx:[],tugas:{},kodeBaru:[],P:{...PAR0},db:null,dl:null,uid:null,live:false,
+ f:{q:'',m:'',seg:'',aksi:'',flag:'',page:0},sel:null,trxTipe:'KELUAR',logDate:today(),rekomAksi:'',opn:{},spkRes:null,tree:['start'],treeAns:[]};
+try{const s=JSON.parse(localStorage.getItem('sigb-login')||'null');if(s&&ROLES[s.role]){S.role=s.role;S.nama=s.nama}}catch(e){}
+if(location.hash.slice(1)&&NAV.some(n=>n[0]===location.hash.slice(1)))S.view=location.hash.slice(1);
+
+/* ---------- stok terkini = saldo awal (data Nov 2026) + transaksi tercatat ---------- */
+let IDX={},LOKS={},STOK={},CODEQ={},LOKLIST=[];
+function index(){
+ IDX={};for(const c of S.D.codes)IDX[c.m+'|'+c.k]=c;
+ for(const r of S.kodeBaru)if(!IDX[r.m+'|'+r.k])IDX[r.m+'|'+r.k]={m:r.m,k:r.k,sp:r.ket,q:0,nl:0,seg:'B',fk:0,tk:0,h:[],baru:1};
+ LOKS={};for(const r of S.D.rows){if(r[1]&&r[1]!=='—')LOKS[r[1]]={rak:r[2],pos:r[3],lv:r[4]}}
+ LOKLIST=Object.keys(LOKS).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+}
+function recompute(){
+ STOK={};const add=(m,k,l,v)=>{const key=m+'|'+k+'|'+l;STOK[key]=(STOK[key]||0)+v};
+ for(const r of S.D.rows)if(r[6])add(r[5],r[6],r[1],r[8]||0);
+ for(const t of S.trx){
+  if(t.tipe==='MASUK')add(t.m,t.k,t.lok,t.kg);
+  else if(t.tipe==='KELUAR')add(t.m,t.k,t.lok,-t.kg);
+  else if(t.tipe==='RETUR'&&t.tujuan)add(t.m,t.k,t.tujuan,t.kg);
+  else if(t.tipe==='MUTASI'){add(t.m,t.k,t.lok,-t.kg);add(t.m,t.k,t.lok2,t.kg)}
+  else if(t.tipe==='OPNAME'&&t.status==='disetujui')add(t.m,t.k,t.lok,t.fisik-t.sistem);
+ }
+ CODEQ={};for(const [key,v] of Object.entries(STOK)){const [m,k,l]=key.split('|');if(l==='KARANTINA')continue;CODEQ[m+'|'+k]=(CODEQ[m+'|'+k]||0)+v}
+}
+const locsOf=(m,k)=>Object.entries(STOK).filter(([key,v])=>key.startsWith(m+'|'+k+'|')&&!key.endsWith('|KARANTINA')&&v>0.0001).map(([key,v])=>({lok:key.split('|')[2],kg:v})).sort((a,b)=>b.kg-a.kg);
+const qOf=c=>Math.max(0,CODEQ[c.m+'|'+c.k]||0);
+
+/* ---------- label rekomendasi: klaster K-Means + aturan pakar (KMS) ---------- */
+function rekom(c,q){
+ const P=S.P,amb=c.m==='Wool'?P.ambWool:P.ambLain,f=v=>nf.format(v);
+ const sisa=()=>q<P.waste?['Jadikan sampel / waste','Gudang','R13',`stok ${f(q)} kg < ${f(P.waste)} kg`]:q<amb?['Pindah ke box sisa berlabel','Gudang','R12',`${f(P.waste)} ≤ stok ${f(q)} kg < ambang aktif ${f(amb)} kg (${c.m})`]:null;
+ if(c.seg==='V'&&q<=0)return['Timbang & isi qty','Gudang','R5','qty seluruh baris kosong pada data stok'];
+ if(q<=0)return c.fk>0?['Evaluasi pesan ulang','Finance','R14',`stok 0 kg; pernah keluar ${c.fk}× di riwayat`]:['Cek fisik lalu nonaktifkan kode','Admin','R5','stok 0 kg dan tidak pernah keluar di riwayat'];
+ switch(c.seg){
+  case 'B':return['Verifikasi kode & lengkapi kartu','Admin','R1','kode tidak ditemukan pada riwayat transaksi as-is'];
+  case 'A2':return q<P.restock?['Buat usulan pembelian','Finance','R14',`warna rutin (klaster perputaran tinggi) dan stok ${f(q)} kg < ${f(P.restock)} kg; lead time celup ${P.lead}`]:['Jaga stok minimum, taruh di level mudah dijangkau','Gudang','R14',`warna rutin; stok ${f(q)} kg ≥ ${f(P.restock)} kg`];
+  case 'A3':return['Tahan pembelian','Finance','SEG-A3',`stok ${f(q)} kg jauh di atas pemakaian (${f(c.tk)} kg keluar di riwayat)`];
+  case 'A1':return sisa()||['Beli hanya bila ada SPK','Finance','SEG-A1','dipakai sesekali; bukan warna rutin'];
+  case 'D2':return['Tawarkan ke Sales/Designer','Owner','SEG-D2',`${f(q)} kg tidak pernah keluar di riwayat; prioritaskan sebelum beli baru`];
+  case 'D1':return sisa()||['Pantau, tinjau ulang 4 minggu','Gudang','R10',`stok ${f(q)} kg ≥ ambang aktif ${f(amb)} kg, belum bergerak`];
+  default:return sisa()||['Pantau stok','Gudang','R10','stok baru tercatat setelah data awal'];
+ }
+}
+const PERAN={Gudang:'gudang',Finance:'finance',Admin:'admin',Owner:'owner'};
+const segNama=id=>(S.D.meta.segmen.find(s=>s.id===id)||{nama:id==='B'?'Belum ada riwayat':id}).nama;
+const segPill=id=>`<span class="pill" style="background:${SEGC[id]}22;color:${SEGC[id]}">${esc(segNama(id))}</span>`;
+function codesLive(){return Object.values(IDX).map(c=>{const q=qOf(c);const r=rekom(c,q);return{...c,ql:q,aksi:r[0],peran:r[1],at:r[2],why:r[3],locs:null}})}
+
+/* ---------- penyimpanan: db bersama (real-time) atau lokal ---------- */
+const uidNew=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+function localSave(){try{localStorage.setItem('sigb-local',JSON.stringify({trx:S.trx,tugas:S.tugas,kodeBaru:S.kodeBaru,P:S.P}))}catch(e){}}
+async function saveDoc(col,id,data){
+ if(S.db){try{await S.db.collection(col).doc(id).set(data);return true}catch(e){toast(e.code==='invalid_argument'?'Akun Anda hanya bisa membaca data bersama.':'Gagal menyimpan: '+(e.message||e.code));return false}}
+ if(col==='trx'){const i=S.trx.findIndex(t=>t.id===id);if(i>=0)S.trx[i]=data;else S.trx.push(data)}
+ else if(col==='tugas')S.tugas[id]=data;else if(col==='kode')S.kodeBaru.push(data);else if(col==='config')S.P={...PAR0,...data};
+ localSave();refresh();return true;
+}
+function refresh(){index();recompute();render()}
+
+/* ---------- CSV ---------- */
+async function csv(name,head,rows){
+ const q=v=>{const s=String(v??'');return /[",;\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+ const text=[head,...rows].map(r=>r.map(q).join(',')).join('\n');
+ if(S.dl){try{await S.dl.save({filename:name,data:text});return}catch(e){}}
+ try{await navigator.clipboard.writeText(text);toast('CSV disalin ke clipboard ('+rows.length+' baris) — tempel ke Excel.')}catch(e){toast('Unduhan tidak tersedia di tampilan ini.')}
+}
+
+/* ---------- tampilan ---------- */
+function shell(body){
+ const nav=NAV.filter(n=>n[2].includes(S.role)).map(n=>`<a href="#${n[0]}" class="${S.view===n[0]?'on':''}" data-nav="${n[0]}"><span>${n[1]}</span>${n[0]==='opname'?`<span class="n">${pendingOpn().length||''}</span>`:''}</a>`).join('');
+ return `<header class="top"><div class="brand">FloorStudio · Sistem Informasi Gudang Benang<small>Prototipe Laravel + MySQL · data awal stok Nov 2026</small></div><div class="sp"></div>
+ <div class="sync"><span class="dot ${S.live?'on':''}"></span>${S.live?'Tersimpan bersama, real-time':'Mode lokal (tanpa sinkron)'}</div>
+ <div class="who">${esc(S.nama)}<br><small>${esc(ROLES[S.role][0])}</small></div><button class="btn sm" data-act="logout">Ganti peran</button></header>
+ <div class="wrap"><nav class="side" aria-label="Menu">${nav}</nav><main id="main">${body}</main></div>`;
+}
+function render(){
+ if(!S.role){$('#app').innerHTML=loginView();return}
+ if(!NAV.find(n=>n[0]===S.view&&n[2].includes(S.role)))S.view='dasbor';
+ const V={dasbor,peta,stok,trx:trxView,opname,rekom:rekomView,spk,seg,kms,akses}[S.view];
+ $('#app').innerHTML=shell(V());
+ if(S.sel&&S.sel.kartu)openKartu(S.sel.kartu,true);
+}
+function loginView(){
+ return `<div class="login"><form class="card" id="loginF"><h1>Masuk ke gudang benang</h1><p class="lead">Pilih peran untuk mencoba hak akses. Di Laravel, peran ini berasal dari akun dan <i>role</i> pengguna.</p>
+ <label class="f" for="nm">Nama</label><input class="i" id="nm" required value="${esc(S.nama)}" placeholder="mis. Lenny">
+ <div class="f">Peran</div><div class="roles">${ALL.map((r,i)=>`<label><input type="radio" name="role" value="${r}" ${i===1?'checked':''}><span><b>${ROLES[r][0]}</b><small>${ROLES[r][1]}</small></span></label>`).join('')}</div>
+ <button class="btn pri mt" style="width:100%">Masuk</button></form></div>`;
+}
+
+function dasbor(){
+ const L=codesLive(),tot=L.reduce((a,c)=>a+c.ql,0),aktif=L.filter(c=>c.ql>0).length;
+ const lokTerisi=new Set(Object.entries(STOK).filter(([k,v])=>v>0.0001).map(([k])=>k.split('|')[2])).size;
+ const t0=S.trx.filter(t=>t.t.slice(0,10)===today());const kel=t0.filter(t=>t.tipe==='KELUAR').reduce((a,t)=>a+t.kg,0),mas=t0.filter(t=>t.tipe==='MASUK').reduce((a,t)=>a+t.kg,0);
+ const doneNo=new Set(S.trx.filter(t=>t.tipe==='OPNAME'&&t.no).map(t=>t.no)),flags=S.D.rows.filter(r=>r[10]&&!doneNo.has(r[0])).length,pend=pendingOpn().length;
+ const beli=L.filter(c=>c.aksi==='Buat usulan pembelian'),mine=L.filter(c=>PERAN[c.peran]===S.role||S.role==='admin');
+ const grp={};for(const c of mine){if(S.tugas[key(c)])continue;const g=grp[c.aksi]||(grp[c.aksi]={n:0,kg:0,peran:c.peran,at:c.at});g.n++;g.kg+=c.ql}
+ const segs=S.D.meta.segmen.map(s=>({...s,n:L.filter(c=>c.seg===s.id).length}));const nT=L.length;
+ const mats=['Wool','Bamboo','Acrylic','Viscose'].map(m=>({m,kg:L.filter(c=>c.m===m).reduce((a,c)=>a+c.ql,0)}));const mx=Math.max(...mats.map(x=>x.kg));
+ return `<h1>${kg(tot)} kg benang di ${lokTerisi} alamat rak — ${beli.length} warna rutin perlu dibeli</h1>
+ <p class="lead">Stok dihitung langsung dari saldo awal pendataan November 2026 ditambah setiap transaksi yang dicatat di sistem. Tidak ada lagi tanggal acuan.</p>
+ <div class="grid g5">
+ ${kpi('Stok di gudang',kg(tot)+' kg',`${aktif} kode berstok dari ${nT}`)}${kpi('Alamat rak terisi',lokTerisi,'rak 1–16 · kiri/kanan · level 1–10')}
+ ${kpi('Keluar hari ini',kg(kel)+' kg',`masuk ${kg(mas)} kg · ${t0.length} transaksi`)}${kpi('Perlu verifikasi',flags,`baris data awal · ${pend} opname menunggu`)}
+ ${kpi('Usulan pembelian',beli.length+' kode',beli.length?'warna rutin < '+nf.format(S.P.restock)+' kg':'tidak ada')}</div>
+ <div class="grid g2 mt"><div class="card"><h2>Antrean tindakan ${S.role==='admin'?'semua peran':'untuk '+esc(ROLES[S.role][0])}</h2>
+ ${Object.keys(grp).length?`<table><thead><tr><th>Tindakan</th><th>Aturan</th><th class="n">Kode</th><th class="n">kg</th></tr></thead><tbody>${Object.entries(grp).sort((a,b)=>b[1].n-a[1].n).map(([a,g])=>`<tr class="click" data-act="goRekom" data-a="${esc(a)}"><td>${esc(a)}<div class="note">${esc(g.peran)}</div></td><td><span class="pill">${esc(g.at)}</span></td><td class="n">${g.n}</td><td class="n">${kg(g.kg)}</td></tr>`).join('')}</tbody></table>`:'<p class="note">Tidak ada tindakan terbuka untuk peran ini.</p>'}</div>
+ <div class="card"><h2>Komposisi segmen benang</h2><div class="segbar">${segs.map(s=>`<i title="${esc(s.nama)}: ${s.n}" style="width:${s.n/nT*100}%;background:${SEGC[s.id]}"></i>`).join('')}</div>
+ <div class="legend">${segs.map(s=>`<span><b style="background:${SEGC[s.id]}"></b>${esc(s.nama)} · ${s.n}</span>`).join('')}</div>
+ <h3 class="mt">Stok per material</h3>${mats.map(x=>`<div class="row" style="flex-wrap:nowrap"><span style="width:70px">${x.m}</span><div class="bar" style="flex:1"><i style="width:${x.kg/mx*100}%"></i></div><span class="mono" style="width:90px;text-align:right">${kg(x.kg)} kg</span></div>`).join('<div style="height:6px"></div>')}</div></div>
+ <div class="card mt"><h2>Transaksi terakhir</h2>${trxTable(S.trx.slice().sort((a,b)=>b.t.localeCompare(a.t)).slice(0,8))}</div>`;
+}
+const kpi=(l,v,s)=>`<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+const key=c=>c.m+'|'+c.k+'|'+c.aksi;
+
+function peta(){
+ const cell={},flag={};for(const [k,v] of Object.entries(STOK)){if(v<=0.0001)continue;const l=k.split('|')[2];cell[l]=(cell[l]||0)+v}
+ for(const r of S.D.rows)if(r[10]&&r[1])flag[r[1]]=1;
+ const mx=Math.max(...Object.values(cell));const matOf={};for(const r of S.D.rows)if(r[2])matOf[r[2]]=r[5];
+ let racks='';for(let rk=1;rk<=16;rk++){
+  if(rk===15){racks+=`<div class="rack"><h4>Rak 15 <span>tidak tercatat</span></h4><p class="note">Belum ada baris stok di rak ini pada data awal.</p></div>`;continue}
+  let tot=0,rows='';for(let lv=10;lv>=1;lv--){rows+=`<div class="lv">L${lv}</div>`;for(const p of ['KI','KA']){const id=`R${rk}-${p}-L${lv}`,v=cell[id]||0;tot+=v;const a=v?0.12+0.78*Math.sqrt(v/mx):0;
+   rows+=`<button class="cell ${flag[id]?'flag':''} ${S.sel&&S.sel.lok===id?'sel':''}" data-act="cell" data-l="${id}" aria-label="${id} ${kg(v)} kg" style="background:${v?`rgb(35 48 107 / ${a})`:'transparent'};color:${a>.5?'#fff':'inherit'}">${v?Math.round(v):''}</button>`}}
+  racks+=`<div class="rack"><h4>Rak ${rk} <span>${esc(matOf[rk]||'')} · ${kg(tot)} kg</span></h4><div class="cells"><span></span><span class="note">Kiri</span><span class="note">Kanan</span>${rows}</div></div>`}
+ const sel=S.sel&&S.sel.lok?lokPanel(S.sel.lok):'<p class="note">Klik satu alamat rak untuk melihat isi dan mencatat keluar, masuk, opname, atau pindah.</p>';
+ return `<h1>Peta rak gudang benang</h1><p class="lead">Warna sel = kg benang di alamat itu (makin gelap makin banyak). Titik merah = ada baris yang perlu dicek fisik. Format alamat <span class="mono">R{rak}-{KI/KA}-L{level}</span>, level 10 paling atas.</p>
+ <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(260px,340px)"><div class="racks">${racks}</div><div class="card" style="align-self:start;position:sticky;top:76px">${sel}</div></div>`;
+}
+function lokPanel(l){
+ const items=Object.entries(STOK).filter(([k,v])=>k.endsWith('|'+l)&&v>0.0001).map(([k,v])=>{const [m,c]=k.split('|');return{m,k:c,kg:v}});
+ const fl=S.D.rows.filter(r=>r[1]===l&&r[10]);const can=['admin','gudang'].includes(S.role);
+ return `<h2 class="mono">${esc(l)}</h2><p class="note">Rak ${LOKS[l]?.rak??'?'} · ${esc(LOKS[l]?.pos||'')} · level ${LOKS[l]?.lv??'?'}</p>
+ ${items.length?items.map(it=>`<div style="border-top:1px solid var(--line);padding:10px 0"><div class="row" style="justify-content:space-between"><b class="mono">${esc(it.k)}</b><span class="mono">${kg(it.kg)} kg</span></div>
+ <div class="note">${esc(it.m)} · ${segPill(IDX[it.m+'|'+it.k]?.seg||'B')}</div>
+ <div class="row mt" style="gap:6px"><button class="btn sm" data-act="kartu" data-k="${esc(it.m+'|'+it.k)}">Kartu stok</button>${can?['KELUAR','MASUK','MUTASI'].map(t=>`<button class="btn sm" data-act="quick" data-t="${t}" data-k="${esc(it.m+'|'+it.k)}" data-l="${esc(l)}">${{KELUAR:'Keluar',MASUK:'Masuk',MUTASI:'Pindah'}[t]}</button>`).join('')+`<button class="btn sm" data-act="quickOpn" data-k="${esc(it.m+'|'+it.k)}" data-l="${esc(l)}">Opname</button>`:''}</div></div>`).join(''):'<p class="note">Alamat kosong.</p>'}
+ ${fl.length?`<div class="warn mt">${fl.map(r=>esc((r[6]||'(tanpa kode)')+': '+r[11])).join('<br>')}</div>`:''}`;
+}
+
+function filtered(){
+ const f=S.f,q=f.q.trim().toUpperCase();
+ return codesLive().filter(c=>(!q||c.k.toUpperCase().includes(q)||(c.sp||'').toUpperCase().includes(q))&&(!f.m||c.m===f.m)&&(!f.seg||c.seg===f.seg)&&(!f.aksi||c.aksi===f.aksi)&&(!f.flag||(f.flag==='flag'?c.fl>0:f.flag==='sebar'?c.nl>=3:c.ql<=0)))
+  .sort((a,b)=>b.ql-a.ql);
+}
+function stok(){
+ const L=filtered(),f=S.f,per=60,pg=Math.min(f.page,Math.max(0,Math.ceil(L.length/per)-1)),show=L.slice(pg*per,pg*per+per);
+ const aks=[...new Set(codesLive().map(c=>c.aksi))].sort();
+ return `<h1>Stok & kartu stok digital</h1><p class="lead">Satu baris per kode warna per material. Klik baris untuk membuka kartu stok: lokasi, riwayat, segmen, dan alasan rekomendasinya.</p>
+ <div class="card"><div class="grid g5" style="align-items:end">
+ <div style="grid-column:span 2"><label class="f" for="fq">Cari kode / spesifikasi</label><input class="i" id="fq" data-f="q" value="${esc(f.q)}" placeholder="mis. N-266"></div>
+ ${sel('m','Material',['','Wool','Bamboo','Acrylic','Viscose'],f.m)}${sel('seg','Segmen',['',...S.D.meta.segmen.map(s=>s.id)],f.seg,id=>id?segNama(id):'Semua')}
+ ${sel('flag','Kondisi',['','flag','sebar','habis'],f.flag,v=>({'':'Semua',flag:'Perlu dicek',sebar:'Tersebar ≥3 alamat',habis:'Stok 0'})[v])}</div>
+ <div class="grid g2" style="align-items:end">${sel('aksi','Label rekomendasi',['',...aks],f.aksi)}<div class="row" style="justify-content:flex-end"><span class="note">${L.length} kode · ${kg(L.reduce((a,c)=>a+c.ql,0))} kg</span><button class="btn" data-act="csvStok">Unduh CSV</button></div></div></div>
+ <div class="tbl mt"><table class="stack"><thead><tr><th>Kode</th><th>Material</th><th class="n">Stok kg</th><th class="n">Alamat</th><th>Segmen</th><th>Rekomendasi</th><th>Peran</th></tr></thead><tbody>
+ ${show.map(c=>`<tr class="click" data-act="kartu" data-k="${esc(c.m+'|'+c.k)}"><td class="mono">${esc(c.k)}${c.fl?' <span class="pill red">cek</span>':''}</td><td>${esc(c.m)}</td><td class="n">${kg(c.ql)}</td><td class="n">${locsOf(c.m,c.k).length}</td><td>${segPill(c.seg)}</td><td>${esc(c.aksi)} <span class="pill">${esc(c.at)}</span></td><td>${esc(c.peran)}</td></tr>`).join('')}
+ </tbody></table></div>
+ <div class="row mt"><button class="btn sm" data-act="pg" data-d="-1" ${pg<=0?'disabled':''}>Sebelumnya</button><span class="note">Halaman ${pg+1} dari ${Math.max(1,Math.ceil(L.length/per))}</span><button class="btn sm" data-act="pg" data-d="1" ${(pg+1)*per>=L.length?'disabled':''}>Berikutnya</button></div>`;
+}
+const sel=(k,l,opts,v,lab=x=>x||'Semua')=>`<div><label class="f" for="f_${k}">${l}</label><select class="i" id="f_${k}" data-f="${k}">${opts.map(o=>`<option value="${esc(o)}" ${o===v?'selected':''}>${esc(lab(o))}</option>`).join('')}</select></div>`;
+
+function openKartu(k,keep){
+ const c=IDX[k];if(!c)return;S.sel={...(S.sel||{}),kartu:k};const q=qOf(c),r=rekom(c,q),locs=locsOf(c.m,c.k);
+ const nt=S.trx.filter(t=>t.m===c.m&&t.k===c.k).sort((a,b)=>b.t.localeCompare(a.t));
+ const amb=c.m==='Wool'?S.P.ambWool:S.P.ambLain;
+ const d=document.createElement('div');d.className='drawer';d.innerHTML=`<div class="in" role="dialog" aria-label="Kartu stok ${esc(c.k)}">
+ <div class="row" style="justify-content:space-between"><div><h1 class="mono" style="margin:0">${esc(c.k)}</h1><div class="note">${esc(c.m)}${c.sp?' · '+esc(c.sp):''} · ambang stok aktif ${nf.format(amb)} kg</div></div><button class="btn" data-act="close">Tutup</button></div>
+ <div class="grid g3 mt">${kpi('Stok terkini',kg(q)+' kg',locs.length+' alamat')}${kpi('Keluar di riwayat',c.fk+'×',kg(c.tk)+' kg'+(c.lk?' · terakhir '+c.lk:''))}${kpi('Segmen',`<span style="font-size:16px;line-height:1.3;display:block">${esc(segNama(c.seg))}</span>`,c.seg.startsWith('A')||c.seg.startsWith('D')?'hasil K-Means':'hasil pre-split aturan')}</div>
+ <div class="card mt" style="border-color:var(--indigo2)"><h3>Rekomendasi: ${esc(r[0])}</h3><p style="margin:0">Penanggung jawab <b>${esc(r[1])}</b> · aturan <span class="pill">${esc(r[2])}</span></p><p class="note" style="margin:6px 0 0">Jejak keputusan: ${esc(r[3])}.${c.sb&&r[0]==='Buat usulan pembelian'?` Saran beli minimal ${nf.format(c.sb)} kg (rata-rata keluar × 1,1 − stok).`:''}</p></div>
+ ${locs.length>=3?`<div class="ambbox mt">Tersebar di ${locs.length} alamat. SOP: satu benang satu lokasi tetap, konsolidasikan lewat transaksi Pindah.</div>`:''}
+ <h3 class="mt">Lokasi</h3><table><thead><tr><th>Alamat</th><th class="n">kg</th></tr></thead><tbody>${locs.map(l=>`<tr><td class="mono">${esc(l.lok)}</td><td class="n">${kg(l.kg)}</td></tr>`).join('')||'<tr><td colspan=2 class="note">Tidak ada stok.</td></tr>'}</tbody></table>
+ <h3 class="mt">Transaksi di sistem</h3>${trxTable(nt)}
+ <h3 class="mt">Riwayat ledger Excel lama</h3><p class="note">Nama proyek disamarkan (PRJ-xxx). Tanda ✗ = baris tanpa nomor bukti.</p>
+ <div class="tbl"><table><thead><tr><th>Tanggal</th><th class="n">Masuk</th><th class="n">Keluar</th><th>Keterangan</th></tr></thead><tbody>${(c.h||[]).map(h=>`<tr><td class="mono">${esc(h[0]||'—')}</td><td class="n">${h[1]?kg(h[1]):''}</td><td class="n">${h[2]?kg(h[2]):''}</td><td>${esc(h[3])}${h[4]?'':' ✗'}</td></tr>`).join('')||'<tr><td colspan=4 class="note">Kode ini tidak ditemukan di ledger lama.</td></tr>'}</tbody></table></div></div>`;
+ document.querySelectorAll('.drawer').forEach(x=>x.remove());document.body.appendChild(d);
+ if(!keep)d.querySelector('[data-act=close]').focus();
+}
+
+function trxTable(list){
+ if(!list.length)return '<p class="note">Belum ada transaksi.</p>';
+ return `<div class="scroll"><table class="stack"><thead><tr><th>Waktu</th><th>Tipe</th><th>Kode</th><th>Alamat</th><th class="n">kg</th><th>Bukti / proyek</th><th>Oleh</th></tr></thead><tbody>${list.map(t=>`<tr><td class="mono">${esc(t.t.slice(0,16).replace('T',' '))}</td><td><span class="pill ${t.tipe==='KELUAR'?'red':t.tipe==='MASUK'?'ok':''}">${esc(t.tipe)}</span>${t.status&&t.tipe==='OPNAME'?' '+esc(t.status):''}</td><td class="mono">${esc(t.k)}<div class="note">${esc(t.m)}</div></td><td class="mono">${esc(t.lok||'')}${t.lok2?' → '+esc(t.lok2):''}${t.tujuan?' → '+esc(t.tujuan):''}</td><td class="n">${t.tipe==='OPNAME'?kg(t.sistem)+' → '+kg(t.fisik):kg(t.kg)}</td><td>${esc(t.bukti||'')}${t.proyek?' · '+esc(t.proyek):''}${t.kat?'<div class="note">'+esc(t.kat)+'</div>':''}</td><td>${esc(t.by||'')}<div class="note">${esc(t.metode||'')}</div></td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function trxView(){
+ const T=S.trxTipe,F=S.form||{};const day=S.trx.filter(t=>t.t.slice(0,10)===S.logDate).sort((a,b)=>b.t.localeCompare(a.t));
+ const ck=IDX[F.kode];const locs=ck?locsOf(ck.m,ck.k):[];const allL=LOKLIST;
+ const lab={KELUAR:'Keluar untuk SPK',MASUK:'Masuk (PO / celup)',RETUR:'Retur sisa setelah tufting',MUTASI:'Pindah alamat'};
+ let extra='';
+ if(T==='RETUR'&&ck&&F.kg>0){const s=klasSisa(ck,+F.kg,F.cone);extra=`<div class="${s.cls} mt"><b>${esc(s.aturan)} · ${esc(s.kat)}</b><br>${esc(s.why)}</div>`}
+ return `<h1>Transaksi harian</h1><p class="lead">Setiap perubahan stok dicatat di sini — waktu dan pencatat terisi otomatis, nomor bukti wajib. Sesuai SOP KMS: ambil → timbang → kembalikan → catat.</p>
+ <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)"><form class="card" id="trxF" novalidate>
+ <div class="seg" role="tablist">${Object.keys(lab).map(t=>`<button type="button" class="${T===t?'on':''}" data-act="tipe" data-t="${t}">${lab[t]}</button>`).join('')}</div>
+ <label class="f" for="t_kode">Kode benang</label><input class="i mono" id="t_kode" list="dl_kode" data-form="kode" value="${esc(F.kode||'')}" placeholder="Material|Kode, mis. Wool|N-266" autocomplete="off">
+ <datalist id="dl_kode">${Object.keys(IDX).slice(0,2000).map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
+ ${ck?`<div class="note">Stok ${kg(qOf(ck))} kg · ${segNama(ck.seg)}</div>`:F.kode?'<div class="warn">Kode belum terdaftar (R1). Daftarkan dulu di menu Pengguna & kode.</div>':''}
+ ${T==='MASUK'?`<label class="f" for="t_lok">Simpan ke alamat</label><select class="i" id="t_lok" data-form="lok">${[...new Set([...locs.map(l=>l.lok),...allL])].map(l=>`<option ${F.lok===l?'selected':''}>${esc(l)}</option>`).join('')}</select>`:
+  T==='RETUR'?'':`<label class="f" for="t_lok">${T==='MUTASI'?'Dari alamat':'Ambil dari alamat'}</label><select class="i" id="t_lok" data-form="lok"><option value="">— pilih —</option>${locs.map(l=>`<option value="${esc(l.lok)}" ${F.lok===l.lok?'selected':''}>${esc(l.lok)} · ${kg(l.kg)} kg</option>`).join('')}</select>`}
+ ${T==='MUTASI'?`<label class="f" for="t_lok2">Ke alamat</label><select class="i" id="t_lok2" data-form="lok2">${allL.map(l=>`<option ${F.lok2===l?'selected':''}>${esc(l)}</option>`).join('')}</select>`:''}
+ <label class="f" for="t_kg">Berat (kg)</label><input class="i mono" id="t_kg" type="number" step="0.01" min="0" inputmode="decimal" data-form="kg" value="${esc(F.kg||'')}">
+ ${T==='KELUAR'||T==='MASUK'?`<label class="f" for="t_bukti">${T==='KELUAR'?'No. SPK':'No. PO / surat jalan'} <span style="color:var(--red)">*</span></label><input class="i mono" id="t_bukti" data-form="bukti" value="${esc(F.bukti||'')}" placeholder="${T==='KELUAR'?'mis. 018/SPK/I/2026':'mis. PO-2026-031'}">`:''}
+ ${T!=='MUTASI'?`<label class="f" for="t_pr">Proyek</label><input class="i" id="t_pr" data-form="proyek" value="${esc(F.proyek||'')}" placeholder="kode proyek, mis. PRJ-022">`:''}
+ <div class="f">Metode berat</div><div class="seg">${['timbang','estimasi'].map(m=>`<button type="button" class="${(F.metode||'timbang')===m?'on':''}" data-act="fset" data-k="metode" data-v="${m}">${m==='timbang'?'Ditimbang':'Estimasi'}</button>`).join('')}</div>
+ ${T==='RETUR'?`<div class="f">Identitas kode/batch pada cone masih terbaca?</div><div class="seg">${['ya','tidak'].map(m=>`<button type="button" class="${(F.cone||'ya')===m?'on':''}" data-act="fset" data-k="cone" data-v="${m}">${m==='ya'?'Ya, terbaca':'Tidak / label hilang'}</button>`).join('')}</div>`:''}
+ ${extra}<div id="trxErr"></div><button class="btn pri mt" style="width:100%">Simpan transaksi</button></form>
+ <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Log harian</h2><div class="row"><input class="i" type="date" id="logd" value="${S.logDate}" style="width:auto"><button class="btn sm" data-act="csvLog">Unduh CSV</button></div></div>
+ <p class="note">${day.length} transaksi · keluar ${kg(day.filter(t=>t.tipe==='KELUAR').reduce((a,t)=>a+t.kg,0))} kg · masuk ${kg(day.filter(t=>t.tipe==='MASUK').reduce((a,t)=>a+t.kg,0))} kg</p>${trxTable(day)}</div></div>`;
+}
+function klasSisa(c,w,cone){
+ const P=S.P,amb=c.m==='Wool'?P.ambWool:P.ambLain;
+ if(cone==='tidak')return{aturan:'R11',kat:'Karantina',tujuan:'KARANTINA',cls:'warn',why:'cone tanpa identitas kode/batch harus diidentifikasi dulu, tidak masuk stok'};
+ if(w>=amb)return{aturan:'R10',kat:'Kembali ke stok aktif',tujuan:null,cls:'okbox',why:`${nf.format(w)} kg ≥ ambang aktif ${nf.format(amb)} kg (${c.m}); kembalikan ke alamat tetapnya`};
+ if(w>=P.waste)return{aturan:'R12',kat:'Box sisa berlabel',tujuan:'BOX-SISA',cls:'ambbox',why:`${nf.format(P.waste)} ≤ ${nf.format(w)} kg < ${nf.format(amb)} kg; cetak label mini (kode, batch, berat, tanggal)`};
+ return{aturan:'R13',kat:'Sampel / waste',tujuan:null,cls:'warn',why:`${nf.format(w)} kg < ${nf.format(P.waste)} kg; tambalan untuk warna rutin, selain itu catat sebagai waste`};
+}
+async function submitTrx(){
+ const v=id=>{const n=document.getElementById(id);return n?n.value:undefined};
+ const F={...(S.form||{}),kode:v('t_kode'),lok:v('t_lok'),lok2:v('t_lok2'),kg:v('t_kg'),bukti:v('t_bukti'),proyek:v('t_pr')},T=S.trxTipe,c=IDX[F.kode],w=parseFloat(String(F.kg||'').replace(',','.')),err=[];
+ if(!c)err.push('Kode harus dipilih dari master (R1).');if(!(w>0))err.push('Berat harus lebih dari 0 kg.');
+ if((T==='KELUAR'||T==='MASUK')&&!(F.bukti||'').trim())err.push('Nomor bukti wajib diisi.');
+ if(T!=='RETUR'&&!F.lok)err.push('Pilih alamat rak.');
+ if(c&&(T==='KELUAR'||T==='MUTASI')&&F.lok){const have=STOK[c.m+'|'+c.k+'|'+F.lok]||0;if(w>have+1e-6)err.push(`Stok di ${F.lok} hanya ${kg(have)} kg — tidak boleh minus. Jika fisik berbeda, lakukan opname.`)}
+ if(T==='MUTASI'&&F.lok===F.lok2)err.push('Alamat asal dan tujuan sama.');
+ if(err.length){$('#trxErr').innerHTML=`<div class="warn mt">${err.map(esc).join('<br>')}</div>`;return}
+ const t={id:uidNew(),t:new Date().toISOString(),tipe:T,m:c.m,k:c.k,kg:w,lok:F.lok||null,bukti:(F.bukti||'').trim(),proyek:(F.proyek||'').trim(),metode:F.metode||'timbang',by:S.nama+' · '+ROLES[S.role][0],uid:S.uid};
+ if(T==='MUTASI')t.lok2=F.lok2;
+ if(T==='RETUR'){const s=klasSisa(c,w,F.cone||'ya');t.kat=s.aturan+' '+s.kat;t.tujuan=s.tujuan===null&&s.aturan==='R10'?(locsOf(c.m,c.k)[0]?.lok||'BOX-SISA'):s.tujuan;if(s.aturan==='R13')t.tujuan=null}
+ if(t.metode==='estimasi')t.kat=(t.kat?t.kat+' · ':'')+'berat estimasi, timbang ulang';
+ if(await saveDoc('trx',t.id,t)){toast('Transaksi '+T+' '+c.k+' '+kg(w)+' kg tersimpan.');S.form={kode:F.kode,metode:F.metode};S.logDate=today();render()}
+}
+
+const pendingOpn=()=>S.trx.filter(t=>t.tipe==='OPNAME'&&t.status==='menunggu');
+function opname(){
+ const fl=S.D.rows.filter(r=>r[10]),pend=pendingOpn(),done=new Set(S.trx.filter(t=>t.tipe==='OPNAME'&&t.no).map(t=>t.no));
+ const open=fl.filter(r=>!done.has(r[0]));
+ return `<h1>Opname & verifikasi</h1><p class="lead">Petugas mengisi berat fisik hasil timbang; selisih baru mengubah stok setelah disetujui Admin. Daftar awal berasal dari ${fl.length} baris data November yang perlu dicek (sebelumnya lembar Perlu Dicek).</p>
+ ${S.role==='admin'?`<div class="card mb"><h2>Menunggu persetujuan · ${pend.length}</h2>${pend.length?`<table class="stack"><thead><tr><th>Kode</th><th>Alamat</th><th class="n">Sistem</th><th class="n">Fisik</th><th class="n">Selisih</th><th>Oleh</th><th></th></tr></thead><tbody>${pend.map(t=>`<tr><td class="mono">${esc(t.k)}<div class="note">${esc(t.m)}</div></td><td class="mono">${esc(t.lok)}</td><td class="n">${kg(t.sistem)}</td><td class="n">${kg(t.fisik)}</td><td class="n" style="color:${t.fisik<t.sistem?'var(--red)':'var(--ok)'}">${kg(t.fisik-t.sistem)}</td><td>${esc(t.by)}<div class="note">${esc(t.catatan||'')}</div></td><td><div class="row" style="gap:4px"><button class="btn sm pri" data-act="appr" data-id="${esc(t.id)}" data-s="disetujui">Setujui</button><button class="btn sm" data-act="appr" data-id="${esc(t.id)}" data-s="ditolak">Tolak</button></div></td></tr>`).join('')}</tbody></table>`:'<p class="note">Tidak ada opname yang menunggu.</p>'}</div>`:''}
+ <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Daftar cek fisik · ${open.length} terbuka</h2><button class="btn sm" data-act="csvOpn">Unduh daftar cetak (CSV)</button></div>
+ <div class="tbl mt"><table class="stack"><thead><tr><th>No</th><th>Kode</th><th>Alamat</th><th class="n">Qty data</th><th>Masalah</th><th>Berat fisik (kg)</th><th></th></tr></thead><tbody>
+ ${open.map(r=>`<tr><td>${r[0]}</td><td class="mono">${esc(r[6]||'(kosong)')}<div class="note">${esc(r[5])}</div></td><td class="mono">${esc(r[1])}</td><td class="n">${r[8]==null?'—':kg(r[8])}</td><td><span class="pill ${r[10]==='MERAH'?'red':'amb'}">${esc(r[10])}</span> ${esc(r[11])}</td>
+ <td>${r[6]?`<input class="i mono" type="number" step="0.01" min="0" data-opn="${r[0]}" value="${esc(S.opn[r[0]]??'')}" style="min-width:90px">`:'<span class="note">isi kode dulu</span>'}</td><td>${r[6]?`<button class="btn sm" data-act="opnRow" data-no="${r[0]}">Ajukan</button>`:''}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+async function ajukanOpname(m,k,l,fisik,no,cat){
+ const sis=STOK[m+'|'+k+'|'+l]||0;
+ const t={id:uidNew(),t:new Date().toISOString(),tipe:'OPNAME',m,k,lok:l,sistem:Math.round(sis*100)/100,fisik,kg:Math.abs(fisik-sis),status:S.role==='admin'?'disetujui':'menunggu',no:no||null,catatan:cat||'',metode:'timbang',by:S.nama+' · '+ROLES[S.role][0],uid:S.uid};
+ if(await saveDoc('trx',t.id,t))toast(t.status==='disetujui'?'Opname disetujui dan stok disesuaikan.':'Opname diajukan, menunggu persetujuan Admin.');
+}
+
+function rekomView(){
+ const L=codesLive(),mine=S.role==='admin'||S.role==='owner'?L:L.filter(c=>PERAN[c.peran]===S.role);
+ const groups={};for(const c of mine)(groups[c.aksi]||(groups[c.aksi]=[])).push(c);
+ const order=Object.keys(groups).sort((a,b)=>groups[b].length-groups[a].length);const A=S.rekomAksi&&groups[S.rekomAksi]?S.rekomAksi:order[0];const list=(groups[A]||[]).sort((a,b)=>b.ql-a.ql);
+ const nDone=list.filter(c=>S.tugas[key(c)]).length;
+ return `<h1>Rekomendasi & tugas</h1><p class="lead">Setiap kode punya satu label rekomendasi: segmen K-Means menentukan perilaku benang, aturan pakar (KMS) menentukan ambang dan tindakan, lalu tugas diteruskan ke peran yang bertanggung jawab. Tandai selesai agar antrean berkurang.</p>
+ <div class="seg mb">${order.map(a=>`<button class="${a===A?'on':''}" data-act="rk" data-a="${esc(a)}">${esc(a)} · ${groups[a].length}</button>`).join('')}</div>
+ ${A?`<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">${esc(A)}</h2><div class="note">Penanggung jawab ${esc(list[0]?.peran||'')} · aturan ${esc(list[0]?.at||'')} · ${nDone} dari ${list.length} selesai</div></div><button class="btn" data-act="csvRk">Unduh CSV</button></div>
+ <div class="tbl mt"><table class="stack"><thead><tr><th>Kode</th><th class="n">Stok kg</th><th>Segmen</th><th>Alasan</th>${A==='Buat usulan pembelian'?'<th class="n">Saran beli</th>':''}<th>Status</th></tr></thead><tbody>
+ ${list.map(c=>{const t=S.tugas[key(c)];return `<tr><td class="mono"><a href="#stok" data-act="kartu" data-k="${esc(c.m+'|'+c.k)}">${esc(c.k)}</a><div class="note">${esc(c.m)}</div></td><td class="n">${kg(c.ql)}</td><td>${segPill(c.seg)}</td><td>${esc(c.why)}</td>${A==='Buat usulan pembelian'?`<td class="n">${c.sb?nf.format(c.sb)+' kg':'—'}</td>`:''}
+ <td>${t?`<span class="pill ok">Selesai</span><div class="note">${esc(t.by)}</div>`:PERAN[c.peran]===S.role||S.role==='admin'?`<button class="btn sm" data-act="done" data-key="${esc(key(c))}">Tandai selesai</button>`:'<span class="note">terbuka</span>'}</td></tr>`}).join('')}</tbody></table></div></div>`:'<p class="note">Tidak ada rekomendasi untuk peran ini.</p>'}`;
+}
+
+function spk(){
+ const R=S.spkRes;
+ return `<h1>Cek kebutuhan benang per SPK</h1><p class="lead">Admin Proyek menulis kebutuhan per kode; sistem menjalankan pohon keputusan KMS: kode terdaftar? (R1) → alamat terpetakan? (R2) → stok ≥ kebutuhan + buffer ${S.P.buffer}%? → ambil (R3) / pakai box sisa atau usul restock (R6).</p>
+ <div class="grid g2"><form class="card" id="spkF"><label class="f" for="spk_no">No. SPK / proyek</label><input class="i mono" id="spk_no" value="${esc(S.spkNo||'')}" placeholder="mis. 021/SPK/XI/2026">
+ <label class="f" for="spk_t">Kebutuhan (satu baris: material kode kg)</label><textarea class="i mono" id="spk_t" rows="7" placeholder="Wool N-266 4&#10;Acrylic A-17 2,5&#10;Bamboo N-1199 6">${esc(S.spkTxt||'')}</textarea>
+ <button class="btn pri mt">Periksa ketersediaan</button></form>
+ <div class="card">${R?R.map(x=>`<div style="border-bottom:1px solid var(--line);padding:10px 0"><div class="row" style="justify-content:space-between"><b class="mono">${esc(x.k)}</b><span class="pill ${x.cls}">${esc(x.at)} · ${esc(x.hasil)}</span></div><div class="note">${esc(x.ket)}</div></div>`).join(''):'<p class="note">Hasil pengecekan muncul di sini. Kebutuhan dihitung dengan buffer '+S.P.buffer+'%.</p>'}</div></div>`;
+}
+function cekSpk(txt){
+ const out=[];for(const line of txt.split('\n').map(s=>s.trim()).filter(Boolean)){
+  const p=line.split(/\s+/);const need=parseFloat((p.pop()||'').replace(',','.'));const m=(p[0]||'').charAt(0).toUpperCase()+(p[0]||'').slice(1).toLowerCase();const k=(p[1]||'').toUpperCase();
+  const c=IDX[m+'|'+k];if(!c||!(need>0)){out.push({k:line,at:'R1',hasil:'Kode baru / format salah',cls:'red',ket:'Kode tidak ada di master. Pesan celup, daftarkan kode dan alokasikan alamat rak.'});continue}
+  const locs=locsOf(m,k),q=qOf(c),req=need*(1+S.P.buffer/100);
+  if(!locs.length&&q<=0){out.push({k:m+' '+k,at:'R6',hasil:'Usul restock',cls:'red',ket:`Stok 0 kg. Proyek ditandai menunggu bahan; lead time celup ${S.P.lead}.`});continue}
+  if(q>=req)out.push({k:m+' '+k,at:'R3',hasil:'Ambil',cls:'ok',ket:`Butuh ${nf.format(need)} kg + ${S.P.buffer}% = ${nf.format(req)} kg; tersedia ${kg(q)} kg di ${locs.map(l=>l.lok+' ('+kg(l.kg)+')').join(', ')}. Timbang, catat keluar, uji warna di cahaya matahari (R7).`});
+  else out.push({k:m+' '+k,at:'R6',hasil:'Kurang',cls:'amb',ket:`Butuh ${nf.format(req)} kg, tersedia ${kg(q)} kg. Cek box sisa warna sama dulu; bila tetap kurang, usul restock satu lot (R8: jangan campur lot untuk bidang > 2 m²).`});
+ }return out;
+}
+
+function seg(){
+ const M=S.D.meta,lg=M.log,mt=M.metrics;const L=codesLive();
+ const bk=[[0,.5],[.5,2],[2,5],[5,10],[10,25],[25,1e9]],cnt=bk.map(([a,b])=>L.filter(c=>c.ql>0&&c.ql>=a&&c.ql<b).length),mx=Math.max(...cnt);
+ const LBL={baris_awal:'Baris data stok',kode_dinormalisasi:'Kode dinormalisasi (spasi, spesifikasi, nol depan)',kode_kosong:'Baris tanpa kode',qty_kosong:'Qty kosong',qty_nol:'Qty 0',baris_flag_merah:'Flag merah',baris_flag_kuning:'Flag kuning',baris_ket_alokasi_proyek:'Keterangan alokasi proyek',baris_ket_sisa_proyek:'Keterangan sisa proyek',baris_ket_sampel:'Keterangan sampel',kode_unik_material:'Kode unik × material',tx_asis:'Baris ledger as-is',tx_tanggal_awal:'Riwayat mulai',tx_tanggal_acuan_riwayat:'Riwayat terakhir',tx_tanggal_gagal_parse:'Tanggal tak terbaca',tx_tanggal_di_luar_rentang:'Tanggal di luar rentang (dibuang)',kode_cocok_riwayat:'Kode cocok dengan riwayat',kode_tanpa_riwayat:'Kode tanpa riwayat',kode_pernah_keluar:'Kode pernah keluar'};
+ return `<h1>Segmentasi & EDA</h1><p class="lead">Dua tahap: pre-split berbasis aturan (HABIS, BELUM ADA RIWAYAT, AKTIF, TIDAK BERGERAK), lalu K-Means per kelompok. Label rekomendasi menggantikan peringkat TOPSIS.</p>
+ <div class="grid g2"><div class="card"><h2>Pembersihan data</h2><table><tbody>${Object.entries(lg).filter(([k])=>LBL[k]).map(([k,v])=>`<tr><td>${LBL[k]}</td><td class="n">${esc(v)}</td></tr>`).join('')}</tbody></table>
+ <p class="note">Tanggal ISO di ledger lama ditukar bulan/hari (hasil konversi otomatis Excel). Riwayat pergerakan hanya Des 2025–Jun 2026; Jul–Nov 2026 tidak tercatat.</p></div>
+ <div class="card"><h2>Sebaran stok per kode</h2>${bk.map(([a,b],i)=>`<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><span style="width:90px" class="mono">${b>1e8?'≥ '+a:nf.format(a)+'–'+nf.format(b)} kg</span><div class="bar" style="flex:1"><i style="width:${cnt[i]/mx*100}%"></i></div><span class="mono" style="width:40px;text-align:right">${cnt[i]}</span></div>`).join('')}
+ <p class="note">${L.filter(c=>c.ql>0&&c.ql<2).length} kode berstok di bawah 2 kg — kandidat box sisa sesuai ambang KMS.</p></div></div>
+ ${Object.entries(mt).map(([g,m])=>`<div class="card mt"><h2>K-Means · ${g==='AKTIF'?'AKTIF':'TIDAK BERGERAK'} (k = ${m.k_terpilih})</h2><p class="note">Fitur: ${m.fitur.join(', ')} (distandardisasi). Stabilitas ARI rata-rata 10 seed: ${nf.format(m.ari_rata)}.</p>
+ <div class="scroll"><table><thead><tr><th>k</th>${Object.keys(m.k_uji).map(k=>`<th class="n">${k}</th>`).join('')}</tr></thead><tbody><tr><td>Silhouette</td>${Object.values(m.k_uji).map(v=>`<td class="n">${nf.format(v.silhouette)}</td>`).join('')}</tr><tr><td>DBI</td>${Object.values(m.k_uji).map(v=>`<td class="n">${nf.format(v.dbi)}</td>`).join('')}</tr></tbody></table></div></div>`).join('')}
+ <div class="card mt"><h2>Profil segmen & label rekomendasi</h2><div class="scroll"><table class="stack"><thead><tr><th>Segmen</th><th class="n">Kode</th><th class="n">kg</th><th class="n">Stok median</th><th class="n">Keluar median</th><th class="n">Hari sejak keluar</th><th class="n">Alamat rata²</th><th>Rekomendasi utama</th></tr></thead><tbody>
+ ${M.segmen.map(s=>{const t={};for(const c of L.filter(c=>c.seg===s.id))t[c.aksi]=(t[c.aksi]||0)+1;return `<tr><td>${segPill(s.id)}</td><td class="n">${s.n}</td><td class="n">${kg(s.kg)}</td><td class="n">${kg(s.stok_med)}</td><td class="n">${kg(s.keluar_med)}</td><td class="n">${s.hari_med??'—'}</td><td class="n">${kg(s.lok_mean)}</td><td>${Object.entries(t).sort((a,b)=>b[1]-a[1]).map(([a,n])=>esc(a)+' ('+n+')').join('; ')}</td></tr>`}).join('')}</tbody></table></div>
+ <p class="note">Silhouette kelompok AKTIF rendah (struktur klaster lemah); kelompok ini dibedakan terutama oleh volume stok dan frekuensi keluar. Klaster "perputaran tinggi" dipakai sebagai definisi objektif <i>warna rutin</i> pada aturan restock R14.</p></div>`;
+}
+
+const RULES=[['R1','Kode tidak terdaftar di master','Kode baru: pesan celup, daftarkan kode, alokasikan alamat rak','Pohon keputusan'],['R2','Alamat rak belum terpetakan','Petakan bersama SME; cari manual maks. 15 menit','Pohon keputusan'],
+ ['R3','Stok ≥ kebutuhan + buffer, ketemu, warna & batch cocok','Ambil, timbang, catat keluar, perbarui kartu stok','Pohon keputusan'],['R4','Benang ketemu di area lain ≤ 15 menit','Koreksi lokasi, kembalikan ke lokasi tetap, catat insiden','Pohon keputusan'],
+ ['R5','Tidak ketemu dalam 15 menit','Selisih / phantom stock: lapor admin, usul restock','Pohon keputusan'],['R6','Stok kurang','Ambil dari box sisa bila cukup; bila tidak, usul restock, proyek menunggu bahan','Pohon keputusan'],
+ ['R7','Warna tidak cocok dengan sampel (uji cahaya matahari)','Jangan dipakai; konsultasi SME / cari kode alternatif','Pohon keputusan'],['R8','Satu batch tidak cukup dan bidang warna > 2 m²','Jangan campur lot; usul restock lot yang sama','Pohon keputusan'],
+ ['R9','Satu batch tidak cukup dan bidang warna ≤ 2 m²','Boleh gabung lot; catat kedua lot di kartu','Pohon keputusan'],['R10','Sisa ≥ ambang aktif (3 kg wool / 2 kg lainnya)','Kembalikan ke stok aktif','Kodifikasi KMS 11'],
+ ['R11','Cone tanpa identitas kode/batch','Karantina untuk identifikasi','Kodifikasi KMS 11'],['R12','0,5 kg ≤ sisa < ambang aktif','Box sisa berlabel (label mini)','Kodifikasi KMS 11'],['R13','Sisa < 0,5 kg','Sampel/tambalan warna rutin, selain itu waste','Kodifikasi KMS 11'],
+ ['R14','Warna rutin dengan stok < 5 kg','Usulan pembelian; perhitungkan lead time 2–3 minggu & buffer 10%','NGT & konsensus KMS 9'],['R16','Kode termasuk pasangan warna mirip (jarak grid ≤ 4)','Wajib uji cahaya matahari & bandingkan cone referensi','Repertory grid KMS 9'],
+ ['R17','Benang ditemukan setelah lewat 15 menit','Koreksi lokasi, batalkan usulan restock yang telanjur dibuat','Observasi KMS 9'],['R18','Benang diambil langsung tanpa orang gudang','Wajib dicatat lewat form cepat sebelum keluar area gudang','Observasi KMS 9'],
+ ['SEG-A1/A3/D2','Label dari klaster K-Means','Beli hanya bila ada SPK · Tahan pembelian · Tawarkan ke Sales/Designer','Segmentasi TA']];
+const TREE={start:['Kode terdaftar di master data warna?','lok','R1'],lok:['Alamat rak kode ini sudah terpetakan?','cukup','R2'],cukup:['Sisa tercatat ≥ kebutuhan + 10%?','ketemu','box'],box:['Box sisa warna sama mencukupi?','R6a','R6'],
+ ketemu:['Benang ketemu di alamat tercatat?','warna','area'],area:['Ketemu di area lain dalam ≤ 15 menit? (rak sisa, meja tufting, keranjang sisa, proyek lain)','warna','R5'],warna:['Warna cocok dengan sampel di bawah cahaya matahari?','batch','R7'],
+ batch:['Satu batch celup mencukupi?','R3','luas'],luas:['Bidang warna pada pola > 2 m²?','R8','R9']};
+const LEAF={R1:'KODE BARU (R1): pesan celup, daftarkan kode & alokasikan alamat rak.',R2:'PETAKAN DULU BERSAMA SME (R2): pencarian manual maks. 15 menit.',R6a:'AMBIL DARI BOX SISA (R6): prioritaskan sisa sebelum cone baru.',R6:'USUL RESTOCK (R6): proyek ditandai menunggu bahan.',
+ R5:'SELISIH / PHANTOM STOCK (R5): lapor admin + usul restock; jika kemudian ketemu, R17 membatalkan usulan.',R7:'JANGAN DIPAKAI (R7): konsultasi SME / cari kode alternatif.',R3:'AMBIL (R3): timbang, catat keluar, perbarui kartu stok.',R8:'JANGAN CAMPUR LOT (R8): usul restock lot yang sama.',R9:'BOLEH GABUNG LOT (R9): catat kedua lot di kartu.'};
+function kms(){
+ const path=S.tree,cur=path[path.length-1];const ad=S.role==='admin';
+ return `<h1>Basis pengetahuan gudang</h1><p class="lead">Hasil knowledge capture & kodifikasi (Tugas Besar KMS, pertemuan 9 dan 11) yang dijalankan langsung oleh sistem: SOP, pohon keputusan, aturan IF–THEN, parameter, dan panduan warna.</p>
+ <div class="grid g2"><div class="card"><h2>Asisten keputusan permintaan benang</h2><div class="tree">${path.slice(0,-1).map((p,i)=>`<p class="note" style="margin:4px 0">${i+1}. ${esc(TREE[p][0])} → <b>${esc(S.treeAns[i])}</b></p>`).join('')}
+ ${TREE[cur]?`<p><b>${esc(TREE[cur][0])}</b></p><button class="btn pri" data-act="tr" data-a="Ya" data-n="${TREE[cur][1]}">Ya</button><button class="btn" data-act="tr" data-a="Tidak" data-n="${TREE[cur][2]}">Tidak</button>`:`<div class="${['R3','R6a','R9'].includes(cur)?'okbox':'warn'}">${esc(LEAF[cur])}</div>`}
+ ${path.length>1?'<p><button class="btn sm ghost" data-act="trReset">Mulai ulang</button></p>':''}</div></div>
+ <div class="card"><h2>SOP ambil – timbang – kembalikan – catat</h2><ol style="margin:0;padding-left:20px">
+ <li>Cari kode di sistem; buka alamat tetapnya di peta rak.</li><li>Pastikan identitas dari kode cetak di bawah cone, bukan label tulisan tangan.</li><li>Uji warna di cahaya matahari; untuk pasangan warna mirip bandingkan dengan cone referensi (R16).</li>
+ <li>Timbang, lalu catat <b>Keluar</b> dengan No. SPK sebelum benang meninggalkan gudang (R18).</li><li>Setelah tufting, timbang sisa dan catat <b>Retur sisa</b>; sistem menentukan stok aktif, box sisa, sampel/waste, atau karantina.</li>
+ <li>Kembalikan ke alamat tetap. Jika ditemukan di tempat lain, catat <b>Pindah</b> sebagai koreksi lokasi.</li></ol>
+ <h3 class="mt">Urutan pencarian bila tidak di alamat</h3><p class="note" style="margin:0">Rak utama → rak sisa → meja tufting → keranjang sisa → proyek lain. Batas ${S.P.cari} menit, lalu catat selisih (R5).</p></div></div>
+ <div class="card mt"><h2>Parameter aturan</h2><p class="note">Disepakati lewat NGT & consensus (KMS 9), ditinjau ulang setelah 4 minggu pemakaian. ${ad?'Admin dapat mengubahnya; rekomendasi di seluruh sistem langsung menyesuaikan.':'Hanya Admin yang dapat mengubah.'}</p>
+ <form id="parF" class="grid g5">${[['ambWool','Ambang aktif wool (kg)'],['ambLain','Ambang aktif lainnya (kg)'],['waste','Batas waste (kg)'],['restock','Pemicu restock (kg)'],['buffer','Buffer kebutuhan (%)']].map(([k,l])=>`<div><label class="f" for="p_${k}">${l}</label><input class="i mono" id="p_${k}" name="${k}" type="number" step="0.1" value="${S.P[k]}" ${ad?'':'disabled'}></div>`).join('')}
+ ${ad?'<div><button class="btn pri">Simpan parameter</button></div>':''}</form></div>
+ <div class="card mt"><h2>Aturan IF–THEN</h2><div class="scroll"><table class="stack"><thead><tr><th>Kode</th><th>Jika</th><th>Maka</th><th>Sumber</th></tr></thead><tbody>${RULES.map(r=>`<tr><td><span class="pill">${r[0]}</span></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="note">${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>
+ <p class="note">R1–R9 dari pohon keputusan Tugas Besar; R10–R13 aturan penanganan sisa (layar 2 prototipe KMS); R16–R18 hasil capture pertemuan 9. Penomoran R14 untuk pemicu restock perlu dicocokkan dengan tabel R1–R15 asli.</p></div>
+ <div class="card mt"><h2>Panduan warna mirip (repertory grid)</h2><table><thead><tr><th>Pasangan</th><th class="n">Jarak</th><th>Risiko</th></tr></thead><tbody>${[['Warm Grey – Greige',2,'Sangat tinggi'],['Ivory – Cream',4,'Tinggi'],['Off-White – Light Grey',4,'Tinggi'],['Cream – Off-White',5,'Sedang'],['Cream – Light Grey',5,'Sedang']].map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td><span class="pill ${r[1]<=4?'red':'amb'}">${r[2]}</span></td></tr>`).join('')}</tbody></table>
+ <p class="note">Langkah: cocokkan dengan sampel di bawah matahari → tentukan hangat/dingin → bandingkan terang-gelap dengan cone referensi → beda ≥ 1 tingkat pada ≥ 2 konstruk berarti kode berbeda (R7).</p></div>`;
+}
+
+function akses(){
+ const mods=NAV.map(n=>n[1]);
+ return `<h1>Pengguna & kode</h1><p class="lead">Matriks hak akses per peran (di Laravel: middleware role pada setiap route) dan registrasi kode benang baru sesuai R1.</p>
+ <div class="card"><h2>Hak akses</h2><div class="scroll"><table><thead><tr><th>Modul</th>${ALL.map(r=>`<th>${ROLES[r][0]}</th>`).join('')}</tr></thead><tbody>${NAV.map(n=>`<tr><td>${n[1]}</td>${ALL.map(r=>`<td>${n[2].includes(r)?'✓':''}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+ <div class="grid g2 mt"><form class="card" id="regF"><h2>Daftarkan kode baru</h2><p class="note">Wajib sebelum benang custom dicatat masuk (R1).</p>
+ <label class="f" for="r_m">Material</label><select class="i" id="r_m">${['Wool','Bamboo','Acrylic','Viscose'].map(m=>`<option>${m}</option>`).join('')}</select>
+ <label class="f" for="r_k">Kode</label><input class="i mono" id="r_k" required placeholder="mis. FS-512-C3"><label class="f" for="r_ket">Nama warna / spesifikasi</label><input class="i" id="r_ket" placeholder="mis. Terracotta muda, 240/2">
+ <div id="regErr"></div><button class="btn pri mt">Daftarkan</button></form>
+ <div class="card"><h2>Kode terdaftar di sistem · ${S.kodeBaru.length}</h2>${S.kodeBaru.length?`<table><tbody>${S.kodeBaru.map(r=>`<tr><td class="mono">${esc(r.k)}</td><td>${esc(r.m)}</td><td>${esc(r.ket||'')}</td><td class="note">${esc(r.by)}</td></tr>`).join('')}</tbody></table>`:'<p class="note">Belum ada kode baru.</p>'}</div></div>`;
+}
+
+/* ---------- interaksi ---------- */
+document.addEventListener('click',async e=>{
+ const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
+ switch(act){
+  case 'logout':S.role=null;try{localStorage.removeItem('sigb-login')}catch(x){}render();break;
+  case 'cell':S.sel={lok:a.dataset.l};render();break;
+  case 'kartu':e.preventDefault();openKartu(a.dataset.k);break;
+  case 'close':S.sel={...(S.sel||{}),kartu:null};a.closest('.drawer').remove();break;
+  case 'quick':S.trxTipe=a.dataset.t;S.form={kode:a.dataset.k,lok:a.dataset.l,metode:'timbang'};go('trx');break;
+  case 'quickOpn':{const [m,k]=a.dataset.k.split('|');const box=document.createElement('div');box.className='drawer';box.innerHTML=`<form class="in" id="qoF" style="width:min(420px,100%)"><h2>Opname ${esc(k)} di ${esc(a.dataset.l)}</h2><p class="note">Stok sistem ${kg(STOK[a.dataset.k+'|'+a.dataset.l]||0)} kg</p><label class="f" for="qo">Berat fisik (kg)</label><input class="i mono" id="qo" type="number" step="0.01" min="0" required><label class="f" for="qoc">Catatan</label><input class="i" id="qoc"><div class="row mt"><button class="btn pri">Ajukan</button><button type="button" class="btn" data-act="close">Batal</button></div></form>`;document.body.appendChild(box);box.querySelector('#qo').focus();
+   box.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const v=parseFloat(box.querySelector('#qo').value);if(!(v>=0))return;box.remove();await ajukanOpname(m,k,a.dataset.l,v,null,box.querySelector('#qoc').value)};break}
+  case 'pg':S.f.page=Math.max(0,S.f.page+ +a.dataset.d);render();break;
+  case 'tipe':S.trxTipe=a.dataset.t;S.form={kode:(S.form||{}).kode,metode:'timbang'};render();break;
+  case 'fset':S.form={...(S.form||{}),[a.dataset.k]:a.dataset.v};render();break;
+  case 'goRekom':S.rekomAksi=a.dataset.a;go('rekom');break;
+  case 'rk':S.rekomAksi=a.dataset.a;render();break;
+  case 'done':{const [m,k,...r]=a.dataset.key.split('|');await saveDoc('tugas',(m+'_'+k+'_'+r.join('')).replace(/[^A-Za-z0-9_\-.]/g,'_'),{key:a.dataset.key,t:new Date().toISOString(),by:S.nama+' · '+ROLES[S.role][0]});break}
+  case 'appr':{const t=S.trx.find(x=>x.id===a.dataset.id);if(t)await saveDoc('trx',t.id,{...t,status:a.dataset.s,disetujui:S.nama});break}
+  case 'opnRow':{const r=S.D.rows.find(x=>x[0]===+a.dataset.no);const v=parseFloat(S.opn[r[0]]);if(!(v>=0)){toast('Isi berat fisik dulu.');break}await ajukanOpname(r[5],r[6],r[1],v,r[0],r[11]);break}
+  case 'tr':S.tree.push(a.dataset.n);S.treeAns.push(a.dataset.a);render();break;
+  case 'trReset':S.tree=['start'];S.treeAns=[];render();break;
+  case 'csvStok':{const L=filtered();csv('stok_benang_'+today()+'.csv',['material','kode','stok_kg','alamat','segmen','rekomendasi','peran','aturan','alasan'],L.map(c=>[c.m,c.k,c.ql.toFixed(2),locsOf(c.m,c.k).map(l=>l.lok).join(' '),segNama(c.seg),c.aksi,c.peran,c.at,c.why]));break}
+  case 'csvLog':csv('transaksi_'+S.logDate+'.csv',['waktu','tipe','material','kode','alamat','alamat_tujuan','kg','bukti','proyek','metode','kategori','status','oleh'],S.trx.filter(t=>t.t.slice(0,10)===S.logDate).map(t=>[t.t,t.tipe,t.m,t.k,t.lok,t.lok2||t.tujuan||'',t.kg,t.bukti,t.proyek,t.metode,t.kat||'',t.status||'',t.by]));break;
+  case 'csvOpn':csv('daftar_cek_fisik.csv',['no','material','kode','alamat','qty_data','status','masalah','berat_fisik'],S.D.rows.filter(r=>r[10]).map(r=>[r[0],r[5],r[6],r[1],r[8],r[10],r[11],'']));break;
+  case 'csvRk':{const L=codesLive().filter(c=>c.aksi===(S.rekomAksi||document.querySelector('.seg .on')?.dataset.a));csv('rekomendasi_'+today()+'.csv',['material','kode','stok_kg','segmen','rekomendasi','peran','aturan','alasan','saran_beli_kg','status'],L.map(c=>[c.m,c.k,c.ql.toFixed(2),segNama(c.seg),c.aksi,c.peran,c.at,c.why,c.sb??'',S.tugas[key(c)]?'selesai':'terbuka']));break}
+ }
+});
+document.addEventListener('click',e=>{if(e.target.classList&&e.target.classList.contains('drawer')){e.target.remove();if(S.sel)S.sel.kartu=null}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.drawer').forEach(d=>d.remove());if(S.sel)S.sel.kartu=null}});
+function go(v){S.view=v;if(location.hash.slice(1)!==v)location.hash=v;else render();window.scrollTo(0,0)}
+window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(NAV.some(n=>n[0]===v)){S.view=v;render()}});
+let ft;document.addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.f){S.f[t.dataset.f]=t.value;S.f.page=0;clearTimeout(ft);ft=setTimeout(()=>{const id=t.id,pos=t.selectionStart;render();const n=document.getElementById(id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}},t.tagName==='SELECT'?0:250)}
+ if(t.dataset.form){S.form={...(S.form||{}),[t.dataset.form]:t.value};if(t.dataset.form==='kode'&&IDX[t.value]||t.tagName==='SELECT'||(S.trxTipe==='RETUR'&&t.dataset.form==='kg')){const id=t.id;render();const n=document.getElementById(id);if(n&&n.tagName==='INPUT'){n.focus();const L=n.value.length;try{n.setSelectionRange(L,L)}catch(x){}}}}
+ if(t.dataset.opn)S.opn[t.dataset.opn]=t.value;
+ if(t.id==='logd'){S.logDate=t.value;render()}
+});
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+ if(f.id==='loginF'){const r=f.querySelector('input[name=role]:checked').value;S.role=r;S.nama=f.querySelector('#nm').value.trim()||ROLES[r][0];try{localStorage.setItem('sigb-login',JSON.stringify({role:r,nama:S.nama}))}catch(x){}S.view='dasbor';render()}
+ if(f.id==='trxF')await submitTrx();
+ if(f.id==='spkF'){S.spkNo=f.querySelector('#spk_no').value;S.spkTxt=f.querySelector('#spk_t').value;S.spkRes=cekSpk(S.spkTxt);render()}
+ if(f.id==='parF'){const d={};for(const k of ['ambWool','ambLain','waste','restock','buffer']){const v=parseFloat(f.querySelector('#p_'+k).value);if(!(v>=0)){toast('Parameter tidak valid.');return}d[k]=v}await saveDoc('config','param',{...S.P,...d});toast('Parameter disimpan.')}
+ if(f.id==='regF'){const m=f.querySelector('#r_m').value,k=f.querySelector('#r_k').value.trim().toUpperCase().replace(/\s+/g,'');
+  if(!/^[A-Z0-9][A-Z0-9\-]{0,24}$/.test(k)){$('#regErr').innerHTML='<div class="warn mt">Kode hanya huruf, angka, dan tanda hubung.</div>';return}
+  if(IDX[m+'|'+k]){$('#regErr').innerHTML='<div class="warn mt">Kode sudah ada di master.</div>';return}
+  await saveDoc('kode',(m+'_'+k).replace(/[^A-Za-z0-9_\-]/g,'_'),{m,k,ket:f.querySelector('#r_ket').value.trim(),t:new Date().toISOString(),by:S.nama+' · '+ROLES[S.role][0]});toast('Kode '+k+' terdaftar.')}
+});
+
+/* ---------- mulai ---------- */
+(async()=>{
+ try{const r=await fetch('data.json');S.D=await r.json()}catch(e){$('#prog').textContent='Data gagal dimuat.';return}
+ try{const l=JSON.parse(localStorage.getItem('sigb-local')||'null');if(l){S.trx=l.trx||[];S.tugas=l.tugas||{};S.kodeBaru=l.kodeBaru||[];S.P={...PAR0,...(l.P||{})}}}catch(e){}
+ refresh();
+ if(window.claude&&window.claude.use){
+  claude.use('downloads').then(d=>{S.dl=d}).catch(()=>{});
+  const u=await claude.use('user').catch(()=>null);if(u){try{S.uid=await u.id()}catch(e){}}
+  const db=await claude.use('db').catch(()=>null);
+  if(db){S.db=db;S.trx=[];S.tugas={};S.kodeBaru=[];let first=true;const timer=setTimeout(()=>{if(first)toast('Data bersama belum terjangkau; menampilkan saldo awal.')},10000);
+   const on=(col,fn)=>db.collection(col).onSnapshot(s=>{fn(s);if(!s.metadata.fromCache){first=false;clearTimeout(timer)}S.live=true;refresh()},e=>{S.live=false;render()});
+   on('trx',s=>{S.trx=s.docs.map(d=>d.data())});on('tugas',s=>{S.tugas={};for(const d of s.docs){const x=d.data();S.tugas[x.key]=x}});on('kode',s=>{S.kodeBaru=s.docs.map(d=>d.data())});
+   db.doc('config/param').onSnapshot(s=>{S.P={...PAR0,...(s.exists?s.data():{})};refresh()},()=>{});
+  }
+ }
+})();
+}
+</script>
+</body>
+</html>

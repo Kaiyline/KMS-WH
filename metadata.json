@@ -1,0 +1,6 @@
+{
+  "name": "SIGB FloorStudio",
+  "description": "Sistem Informasi Gudang Benang (SIGB) — Prototipe Knowledge Management System untuk manajemen stok dan penataan gudang benang FloorStudio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
